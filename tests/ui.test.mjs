@@ -55,7 +55,7 @@ test('i18n: t() substitutes once, and detectLang prefers the saved choice', () =
   assert.equal(detectLang(storage('en'), { language: 'ja-JP' }), 'en');
   assert.equal(detectLang(storage(null), { language: 'ja-JP' }), 'ja');
   assert.equal(detectLang(storage('xx'), { language: 'fr-FR' }), 'en');
-  assert.equal(detectLang({ getItem: () => { throw new Error('blocked'); } }, undefined), 'ja');
+  assert.equal(detectLang({ getItem: () => { throw new Error('blocked'); } }, null), 'ja');
 });
 
 test('i18n: applyTranslations writes text and attributes only', () => {
