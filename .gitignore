@@ -1,0 +1,25 @@
+# Dependencies / tooling (the app itself has zero runtime dependencies)
+node_modules/
+npm-debug.log*
+.npm/
+coverage/
+
+# Local exports & scratch
+*.webm
+*.mp4
+promptcloak-card-*.png
+tmp/
+.tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

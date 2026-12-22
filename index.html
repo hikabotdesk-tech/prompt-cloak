@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ja" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="google" content="notranslate">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070a10">
+  <title>PromptCloak — AIに貼る前に機密を仮名化、返答は一瞬で実名に復元</title>
+  <meta name="description" content="ログ・.env・取引先メールの機密を端末内で仮名化し、AIの返答を実名へ復元。CSPで通信を禁止した、依存ゼロの無料ツール。">
+  <link rel="canonical" href="https://hikabotdesk-tech.github.io/prompt-cloak/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PromptCloak">
+  <meta property="og:title" content="PromptCloak — Cloak secrets before prompting AI, restore in 0.01s">
+  <meta property="og:description" content="機密をAIに渡さない。仮名化して送り、返答は実名に復元。100%ブラウザ内・CSP通信遮断・依存ゼロ。">
+  <meta property="og:url" content="https://hikabotdesk-tech.github.io/prompt-cloak/">
+  <meta property="og:image" content="https://hikabotdesk-tech.github.io/prompt-cloak/og-image.png">
+  <meta property="og:image:width" content="1600">
+  <meta property="og:image:height" content="900">
+  <meta property="og:image:alt" content="PromptCloak: RAW → CLOAKED → RESTORED">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:url" content="https://hikabotdesk-tech.github.io/prompt-cloak/">
+  <meta name="twitter:title" content="PromptCloak — Cloak secrets before prompting AI, restore in 0.01s">
+  <meta name="twitter:description" content="機密をAIに渡さない。仮名化して送り、返答は実名に復元。100%ブラウザ内・CSP通信遮断・依存ゼロ。">
+  <meta name="twitter:image" content="https://hikabotdesk-tech.github.io/prompt-cloak/og-image.png">
+  <meta name="twitter:image:alt" content="PromptCloak: RAW → CLOAKED → RESTORED">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/ui/style.css">
+  <script type="module" src="src/ui/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#rawInput" data-i18n="boot.skip">入力欄へ移動</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-mark" src="favicon.svg" alt="" width="36" height="36">
+      <div class="brand-text">
+        <h1>PromptCloak</h1>
+        <p data-i18n="top.tagline">AIに貼る前に伏せる。返ってきたら戻す。</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="trustBadgeBtn" class="trust-pill" aria-haspopup="dialog" data-i18n="top.trustSecure" data-i18n-title="top.trustTitle" title="通信遮断の根拠を確認・テストする">🟢 CSPで外部通信を遮断 (fetch/XHR)</button>
+      <a id="downloadPortableBtn" class="btn btn-ghost" href="./promptcloak-offline.html" download="promptcloak-offline.html" data-i18n="top.portable" data-i18n-title="top.portableTitle" title="オフラインで動く1ファイル版をダウンロード">📦 1枚HTML版</a>
+      <a class="btn btn-ghost gh-link" href="https://github.com/hikabotdesk-tech/prompt-cloak" target="_blank" rel="noopener noreferrer" data-i18n="top.github">GitHub</a>
+      <button type="button" id="langToggle" class="btn btn-ghost lang-toggle" data-i18n-title="top.langTitle" title="表示言語を切り替える"><span class="lang-opt" data-lang="ja">JP</span> / <span class="lang-opt" data-lang="en">EN</span></button>
+    </div>
+  </header>
+
+  <p id="bootNotice" class="boot-notice" data-i18n="boot.notice">画面が反応しない場合、このファイルを file:// で直接開いていませんか？ オフライン利用には 1枚HTML版（promptcloak-offline.html）を使ってください。</p>
+  <noscript><p class="noscript" data-i18n="boot.noscript">このツールは端末内の JavaScript だけで動きます。JavaScript を有効にしてください。</p></noscript>
+
+  <section class="ribbon" aria-label="操作バー" data-i18n-aria="ribbon.aria">
+    <div class="ribbon-group samples">
+      <span class="ribbon-label" data-i18n="ribbon.samples">サンプル</span>
+      <button type="button" class="chip sample-btn" data-sample="incident-log" data-i18n="sample.incident">🔥 障害ログ+.env</button>
+      <button type="button" class="chip sample-btn" data-sample="client-email" data-i18n="sample.email">📧 取引先メール</button>
+      <button type="button" class="chip sample-btn" data-sample="customer-json" data-i18n="sample.customer">🗄️ 顧客JSON</button>
+    </div>
+    <div class="ribbon-group segmented" role="group" aria-label="作業モード" data-i18n-aria="mode.aria">
+      <button type="button" id="modeTextBtn" class="seg" aria-pressed="true" data-i18n="mode.text">⚡ テキスト往復防衛</button>
+      <button type="button" id="modeImageBtn" class="seg" aria-pressed="false" data-i18n="mode.image">🖼️ スクショ黒塗りパッド</button>
+    </div>
+    <div class="ribbon-group options">
+      <label class="toggle" data-i18n-title="opt.entropyTitle" title="ランダムに見える文字列を、より厳しく秘密情報として扱います">
+        <input type="checkbox" id="optEntropy">
+        <span data-i18n="opt.entropy">厳格エントロピー</span>
+      </label>
+      <label class="toggle" data-i18n-title="opt.japaneseTitle" title="社名・人名・住所などの日本語の固有名詞を検知します">
+        <input type="checkbox" id="optJapanese" checked>
+        <span data-i18n="opt.japanese">日本語固有名詞</span>
+      </label>
+      <button type="button" id="dictBtn" class="btn btn-ghost" aria-haspopup="dialog"><span data-i18n="btn.dict">+ 社内NG辞書</span> <span id="dictBadge" class="count-badge">0</span></button>
+      <button type="button" id="burnBtn" class="btn btn-danger" data-i18n="btn.burn" data-i18n-title="btn.burnTitle" title="入力・結果・対応表・画像をメモリから今すぐ破棄します（Esc×2 は入力欄の外で効きます）">🔥 全消去 (Esc×2)</button>
+    </div>
+  </section>
+
+  <main id="main">
+    <div id="textStudio">
+      <nav class="mobile-tabs" role="tablist" aria-label="表示する列" data-i18n-aria="tab.aria">
+        <button type="button" role="tab" id="tabRaw" class="tab" data-tab="raw" aria-selected="true" aria-controls="paneRaw" data-i18n="tab.raw">① 原文 (RAW)</button>
+        <button type="button" role="tab" id="tabCloaked" class="tab" data-tab="cloaked" aria-selected="false" aria-controls="paneCloaked" data-i18n="tab.cloaked">② AI送信用 (CLOAKED)</button>
+        <button type="button" role="tab" id="tabRestored" class="tab" data-tab="restored" aria-selected="false" aria-controls="paneRestored" data-i18n="tab.restored">③ 実名復元 (RESTORED)</button>
+      </nav>
+
+      <div id="studio" class="studio" data-active-tab="raw">
+        <section class="pane pane-raw" id="paneRaw" aria-labelledby="rawTitle">
+          <div class="pane-head">
+            <h2 id="rawTitle" data-i18n="raw.title">① 生テキスト入力 (RAW)</h2>
+            <span id="rawCharCount" class="muted"></span>
+          </div>
+          <div class="risk-row">
+            <span class="risk sev-secret"><span data-i18n="raw.countSecret">🔴 鍵</span> <b id="countSecret">0</b></span>
+            <span class="risk sev-pii"><span data-i18n="raw.countPii">🟠 PII/IP</span> <b id="countPii">0</b></span>
+            <span class="risk sev-entity"><span data-i18n="raw.countEntity">🟡 固有名詞</span> <b id="countEntity">0</b></span>
+          </div>
+          <label class="field-label" for="rawInput" data-i18n="raw.inputLabel">原文（この端末の外には送られません）</label>
+          <textarea id="rawInput" class="editor" rows="14" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-1p-ignore data-lpignore="true" data-i18n-placeholder="raw.placeholder" placeholder="ログ、.env、ソースコード、メール本文などをここに貼り付けてください…"></textarea>
+          <div class="pane-actions">
+            <button type="button" id="cloakSelectionBtn" class="btn btn-warn" data-i18n="raw.cloakSelection" data-i18n-title="raw.cloakSelectionTitle" title="入力欄で語句を選択してから押すと、その語句を伏字にします（このタブのみ。辞書画面で保存できます）">+ 選択語句を伏字</button>
+            <button type="button" id="pasteRawBtn" class="btn btn-ghost" data-i18n="raw.paste">貼り付け</button>
+            <button type="button" id="clearRawBtn" class="btn btn-ghost" data-i18n="raw.clear">クリア</button>
+          </div>
+          <details class="xray-box" open>
+            <summary data-i18n="raw.xrayTitle">🔬 X線プレビュー（検知箇所）</summary>
+            <pre id="rawHighlight" class="codeview xray" tabindex="0"></pre>
+          </details>
+        </section>
+
+        <section class="pane pane-cloaked" id="paneCloaked" aria-labelledby="cloakedTitle">
+          <div class="pane-head">
+            <h2 id="cloakedTitle" data-i18n="cloaked.title">② AI送信用 (CLOAKED)</h2>
+            <span class="badge badge-amber" data-i18n="cloaked.badge">送信前に目視確認</span>
+          </div>
+          <p id="cloakStatus" class="status status-ok" role="status" aria-live="polite"></p>
+          <span class="field-label" id="cloakedViewLabel" data-i18n="cloaked.viewLabel">AIに送る仮名化済みテキスト</span>
+          <pre id="cloakedView" class="codeview result" tabindex="0" aria-labelledby="cloakedViewLabel"></pre>
+          <p class="disclaimer" data-i18n="cloaked.disclaimer">自動検知は万能ではありません。社名や独自形式の鍵が残っていないか、送る前に必ず目で確認してください。</p>
+          <button type="button" id="copyCloakedBtn" class="btn btn-primary btn-big" data-i18n="cloaked.copy">📋 安全なプロンプトをコピー</button>
+          <button type="button" id="simulateBtn" class="btn btn-accent btn-big" data-i18n="cloaked.simulate">🤖 AI模擬回答で往復復元を試す</button>
+        </section>
+
+        <section class="pane pane-restored" id="paneRestored" aria-labelledby="restoredTitle">
+          <div class="pane-head">
+            <h2 id="restoredTitle" data-i18n="restored.title">③ AI回答 → 実名復元 (RESTORED)</h2>
+          </div>
+          <p id="restoreStatus" class="status status-emerald" role="status" aria-live="polite"></p>
+          <label class="field-label" for="aiReplyInput" data-i18n="restored.inputLabel">AIの返答</label>
+          <textarea id="aiReplyInput" class="editor editor-reply" rows="7" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-1p-ignore data-lpignore="true" data-i18n-placeholder="restored.placeholder" placeholder="AIの返答をここに貼り付けてください…"></textarea>
+          <div class="pane-actions">
+            <button type="button" id="pasteReplyBtn" class="btn btn-ghost" data-i18n="restored.paste">AI返答を貼付</button>
+          </div>
+          <p id="simNote" class="note" data-i18n="restored.simNote" hidden>これは端末内で組み立てた模擬回答です。AIには何も送っていません。</p>
+          <p id="unmatchedNote" class="disclaimer" hidden></p>
+          <span class="field-label" id="restoredViewLabel" data-i18n="restored.viewLabel">実名に復元したテキスト</span>
+          <pre id="restoredView" class="codeview result" tabindex="0" aria-labelledby="restoredViewLabel"></pre>
+          <button type="button" id="copyRestoredBtn" class="btn btn-emerald btn-big" data-i18n="restored.copy">📋 復元テキストをコピー</button>
+        </section>
+      </div>
+
+      <section class="inspector" id="inspector" aria-labelledby="mapTitle">
+        <div class="pane-head">
+          <h2 id="mapTitle"><span data-i18n="map.title">対応表インスペクター</span> <span id="mappingCount" class="muted"></span></h2>
+          <button type="button" id="shareCardBtn" class="btn btn-accent" data-i18n="map.shareCard">🖼 X用シェアカード (1600×900 PNG)</button>
+        </div>
+        <p class="muted" data-i18n="map.hint">チェックを外すとその値は伏せません。置き換え後の値は自由に書き換えられます。対応表はメモリ上だけにあります。</p>
+        <ul id="mappingList" class="mapping-list"></ul>
+        <p id="mappingEmpty" class="empty" data-i18n="map.empty">まだ対応表はありません。</p>
+        <p id="mappingMore" class="muted" hidden></p>
+        <p class="muted small" data-i18n="map.shareNote">シェアカードに自分の入力文は載りません。文章が載るのは、内蔵の架空サンプルをそのまま使っているときだけです。</p>
+      </section>
+    </div>
+
+    <section id="imagePadSection" class="image-pad" aria-labelledby="imgTitle" hidden>
+      <div class="pane-head">
+        <h2 id="imgTitle" data-i18n="img.title">スクショ黒塗りパッド</h2>
+        <span id="exifBadge" class="badge badge-muted" data-i18n="img.exifPending">読み込むと EXIF / GPS を自動で消去</span>
+      </div>
+      <p class="muted" data-i18n="img.lead">画像は端末内の Canvas に描き直すため、撮影位置などの情報は引き継がれません。ドラッグした範囲を塗りつぶします。縦長の画像は枠内をスクロールできます（タッチ操作は右側の余白をなぞってください）。</p>
+      <div class="toolbar">
+        <input type="file" id="imageFileInput" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" tabindex="-1" aria-hidden="true">
+        <button type="button" id="chooseImageBtn" class="btn btn-primary" data-i18n="img.choose">画像を選ぶ</button>
+        <button type="button" id="demoShotBtn" class="btn btn-ghost" data-i18n="img.demo">サンプル画面で試す</button>
+        <span class="segmented" role="group" aria-label="墨消しの方法" data-i18n-aria="img.toolAria">
+          <button type="button" id="toolBlackoutBtn" class="seg" aria-pressed="true" data-i18n="img.blackout">■ 完全黒塗り</button>
+          <button type="button" id="toolPixelateBtn" class="seg" aria-pressed="false" data-i18n="img.pixelate">▦ モザイク（文字には非推奨）</button>
+        </span>
+        <button type="button" id="undoBtn" class="btn btn-ghost" data-i18n="img.undo" disabled>元に戻す</button>
+        <button type="button" id="redoBtn" class="btn btn-ghost" data-i18n="img.redo" disabled>やり直す</button>
+        <button type="button" id="clearImageBtn" class="btn btn-ghost" data-i18n="img.clear" disabled>墨消しを全解除</button>
+        <button type="button" id="discardImageBtn" class="btn btn-ghost" data-i18n="img.discard" disabled>画像を破棄</button>
+        <button type="button" id="copyImageBtn" class="btn btn-emerald" data-i18n="img.copy" disabled>PNGをコピー</button>
+        <button type="button" id="saveImageBtn" class="btn btn-emerald" data-i18n="img.save" disabled>PNGを保存</button>
+      </div>
+      <p class="disclaimer" data-i18n="img.pixelateWarn">パスワードや鍵などの文字は、モザイクだと推定される恐れがあります。文字は「完全黒塗り」を使ってください。</p>
+      <button type="button" id="dropZone" class="dropzone">
+        <strong data-i18n="img.dropTitle">ここに画像をドロップ、または Ctrl+V で貼り付け</strong>
+        <span data-i18n="img.dropHint">クリックでファイル選択 ・ PNG / JPEG / WebP など ・ 最大25MB</span>
+      </button>
+      <div id="canvasWrap" class="canvas-wrap" hidden>
+        <canvas id="redactCanvas" data-i18n-aria="img.canvasAria" aria-label="墨消しキャンバス。ドラッグした範囲が塗りつぶされます"></canvas>
+      </div>
+      <p id="imageInfo" class="muted" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p data-i18n="footer.note">MIT License ・ 依存ライブラリ0 ・ 広告・解析タグなし</p>
+  </footer>
+
+  <dialog id="trustModal" class="modal" aria-labelledby="trustTitle">
+    <div class="modal-head">
+      <h2 id="trustTitle" data-i18n="trust.title">通信遮断の根拠</h2>
+      <button type="button" class="btn btn-ghost modal-close" data-close="trustModal" data-i18n="common.close">閉じる</button>
+    </div>
+    <p data-i18n="trust.lead">このページは、ブラウザ自身の仕組み（Content Security Policy）で、プログラムからの通信（fetch/XHR など）を禁止しています。</p>
+    <h3 data-i18n="trust.cspTitle">適用中の CSP ディレクティブ</h3>
+    <ul id="cspDirectives" class="mono-list"></ul>
+    <h3 data-i18n="trust.resTitle">リソースモニター</h3>
+    <ul id="resourceStats" class="plain-list"></ul>
+    <h3 data-i18n="trust.ramTitle">RAMのみで処理</h3>
+    <p data-i18n="trust.ramBody">原文・仮名化結果・復元結果・対応表は、このタブのメモリにだけあります。保存するのは表示言語と、「ブラウザに保存」を選んだ社内NG語句だけです。</p>
+    <p id="storageProof" class="muted"></p>
+    <h3 data-i18n="trust.limitsTitle">守れないもの</h3>
+    <p data-i18n="trust.limitsBody">ブラウザ拡張機能、端末のマルウェア、クリップボード履歴や同期機能は、CSPでは防げません。ページ遷移（リンク移動など）、同一オリジンの資産読み込み、WebRTC なども同様です。本アプリはそれらで入力内容を送りませんが、CSP単独で防ぐ対象は主に fetch/XHR/Beacon などのスクリプト通信です。</p>
+    <button type="button" id="liveTestBtn" class="btn btn-primary btn-big" data-i18n="trust.testBtn">🧪 通信遮断を今すぐテスト</button>
+    <p class="muted small" data-i18n="trust.testNote">実在しない宛先（csp-proof.invalid）への通信をわざと1回試み、ブラウザが止めることを確かめます。入力内容は含みません。</p>
+    <p id="liveTestResult" class="test-result" role="status" aria-live="polite"></p>
+  </dialog>
+
+  <dialog id="dictModal" class="modal" aria-labelledby="dictTitle">
+    <div class="modal-head">
+      <h2 id="dictTitle" data-i18n="dict.title">社内NG辞書</h2>
+      <button type="button" class="btn btn-ghost modal-close" data-close="dictModal" data-i18n="common.close">閉じる</button>
+    </div>
+    <p data-i18n="dict.lead">自動検知で拾えない社内用語・案件名・顧客名を登録すると、必ず伏字にします。</p>
+    <label class="field-label" for="dictInput" data-i18n="dict.inputLabel">追加する語句</label>
+    <div class="dict-add">
+      <input type="text" id="dictInput" maxlength="80" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-1p-ignore data-lpignore="true" data-i18n-placeholder="dict.placeholder" placeholder="例: プロジェクト蒼天">
+      <button type="button" id="dictAddBtn" class="btn btn-primary" data-i18n="dict.add">追加</button>
+    </div>
+    <label class="toggle dict-persist">
+      <input type="checkbox" id="dictPersist" autocomplete="off">
+      <span data-i18n="dict.persist">ブラウザに保存する（localStorage）</span>
+    </label>
+    <ul id="dictList" class="dict-list"></ul>
+    <p id="dictEmpty" class="empty" data-i18n="dict.empty">まだ登録はありません。</p>
+    <p class="muted small" data-i18n="dict.storageNote">追加した語句は、通常このタブのメモリだけに置かれます（タブを閉じるか全消去で消えます）。保存を選んだ語句は localStorage に残り、全消去では消えません。localStorage に保存した語句は、同じ配信元（例：hikabotdesk-tech.github.io 配下の他ページや file:// の他HTML）からも読める可能性があります。機密性の高い顧客名・パスワードは保存せずメモリのみで使うことを推奨します。共用PCでは使い終わったら削除してください。</p>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
